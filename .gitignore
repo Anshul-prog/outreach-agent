@@ -1,0 +1,22 @@
+# Secrets and credentials — never commit
+.env
+oauth_credentials.json
+google_credentials.json
+token.pickle
+*.pickle
+
+# Runtime state, logs and lead data (contain mailboxes / personal data)
+warmup/warmup_log.txt
+warmup/warmup_state.json
+sender_progress.json
+reply_checker_state.json
+scheduler_log.txt
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.idea/
+.vscode/

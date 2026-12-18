@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outreach Agent — Dashboard</title>
+    <meta name="description" content="AI-powered outreach automation dashboard with live analytics">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <style>
+        :root {
+            --bg-base: #06060e;
+            --bg-surface: #0c0c1d;
+            --bg-card: rgba(255,255,255,0.03);
+            --bg-card-hover: rgba(255,255,255,0.06);
+            --bg-input: rgba(255,255,255,0.05);
+            --border: rgba(255,255,255,0.06);
+            --border-hover: rgba(255,255,255,0.12);
+            --text-1: #f1f5f9;
+            --text-2: #94a3b8;
+            --text-3: #64748b;
+            --indigo: #818cf8;
+            --violet: #a78bfa;
+            --emerald: #34d399;
+            --amber: #fbbf24;
+            --rose: #fb7185;
+            --cyan: #22d3ee;
+            --blue: #60a5fa;
+            --glow-indigo: rgba(99,102,241,0.12);
+            --glow-emerald: rgba(16,185,129,0.12);
+            --glow-amber: rgba(245,158,11,0.12);
+            --glow-rose: rgba(244,63,94,0.12);
+            --glow-cyan: rgba(6,182,212,0.12);
+            --glow-violet: rgba(139,92,246,0.12);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-base);
+            color: var(--text-1);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+        /* ── Background noise texture ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at 20% 0%, rgba(99,102,241,0.08) 0%, transparent 50%),
+                        radial-gradient(ellipse at 80% 100%, rgba(139,92,246,0.06) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .dashboard-wrap { position: relative; z-index: 1; }
+
+        /* ── Header ── */
+        .dash-header {
+            padding: 24px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            background: rgba(6,6,14,0.8);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .dash-header .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-icon {
+            width: 42px; height: 42px;
+            background: linear-gradient(135deg, var(--indigo), var(--violet));
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 4px 20px var(--glow-indigo);
+        }
+
+        .brand h1 {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-1) 0%, var(--indigo) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+        }
+
+        .brand .campaign-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: var(--glow-indigo);
+            color: var(--indigo);
+            border-radius: 6px;
+            border: 1px solid rgba(99,102,241,0.2);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .live-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-2);
+        }
+
+        .live-dot {
+            width: 8px; height: 8px;
+            background: var(--emerald);
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+            box-shadow: 0 0 8px var(--emerald);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        .btn-refresh {
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 500;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-2);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-refresh:hover {
+            background: var(--bg-card-hover);
+            color: var(--text-1);
+            border-color: var(--border-hover);
+        }
+
+        /* ── Main content ── */
+        .main-content { padding: 28px 32px 48px; max-width: 1440px; margin: 0 auto; }
+
+        /* ── Stats cards ── */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .stat-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-hover);
+            transform: translateY(-2px);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 3px; height: 100%;
+            border-radius: 3px 0 0 3px;
+        }
+
+        .stat-card.accent-indigo::before { background: var(--indigo); }
+        .stat-card.accent-violet::before { background: var(--violet); }
+        .stat-card.accent-emerald::before { background: var(--emerald); }
+        .stat-card.accent-cyan::before { background: var(--cyan); }
+        .stat-card.accent-amber::before { background: var(--amber); }
+        .stat-card.accent-rose::before { background: var(--rose); }
+
+        .stat-card .stat-icon { font-size: 18px; margin-bottom: 10px; }
+        .stat-card .stat-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-3);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 6px;
+        }
+        .stat-card .stat-value {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1;
+        }
+
+        .stat-card.accent-indigo .stat-value { color: var(--indigo); }
+        .stat-card.accent-violet .stat-value { color: var(--violet); }
+        .stat-card.accent-emerald .stat-value { color: var(--emerald); }
+        .stat-card.accent-cyan .stat-value { color: var(--cyan); }
+        .stat-card.accent-amber .stat-value { color: var(--amber); }
+        .stat-card.accent-rose .stat-value { color: var(--rose); }
+
+        /* ── Section titles ── */
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: -0.01em;
+        }
+
+        /* ── Charts ── */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 22px;
+            transition: border-color 0.3s;
+        }
+        .chart-card:hover { border-color: var(--border-hover); }
+
+        .chart-card h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-2);
+            margin-bottom: 16px;
+        }
+
+        .chart-wrap { position: relative; height: 240px; }
+
+        /* ── Filters bar ── */
+        .filters-bar {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 220px;
+            padding: 10px 16px;
+            font-size: 13px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-1);
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+        .search-box:focus { border-color: var(--indigo); }
+        .search-box::placeholder { color: var(--text-3); }
+
+        .filter-select {
+            padding: 10px 14px;
+            font-size: 13px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-2);
+            outline: none;
+            cursor: pointer;
+            min-width: 140px;
+            font-family: 'Inter', sans-serif;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 32px;
+        }
+        .filter-select:focus { border-color: var(--indigo); }
+        .filter-select option { background: #1a1a2e; color: var(--text-1); }
+
+        /* ── Table ── */
+        .table-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 32px;
+        }
+
+        .leads-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .leads-table thead th {
+            padding: 14px 16px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-3);
+            background: rgba(255,255,255,0.02);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+        }
+
+        .leads-table tbody tr {
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            transition: background 0.15s;
+        }
+        .leads-table tbody tr:hover { background: rgba(255,255,255,0.03); }
+        .leads-table tbody tr:last-child { border-bottom: none; }
+
+        .leads-table td {
+            padding: 12px 16px;
+            color: var(--text-2);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
+        }
+        .leads-table td:first-child { color: var(--text-1); font-weight: 500; }
+
+        /* Row status colors */
+        .leads-table tr.row-replied { background: rgba(16,185,129,0.06); }
+        .leads-table tr.row-contacted { background: rgba(245,158,11,0.04); }
+        .leads-table tr.row-failed { background: rgba(244,63,94,0.05); }
+
+        /* Status badges */
+        .badge-status {
+            display: inline-block;
+            padding: 3px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 6px;
+            letter-spacing: 0.02em;
+        }
+        .badge-new { background: rgba(96,165,250,0.12); color: var(--blue); }
+        .badge-contacted { background: var(--glow-amber); color: var(--amber); }
+        .badge-replied { background: var(--glow-emerald); color: var(--emerald); }
+        .badge-failed { background: var(--glow-rose); color: var(--rose); }
+        .badge-closed { background: rgba(139,92,246,0.12); color: var(--violet); }
+        .badge-inprogress { background: var(--glow-cyan); color: var(--cyan); }
+        .badge-pending { background: rgba(100,116,139,0.15); color: var(--text-3); }
+
+        .yes-icon { color: var(--emerald); }
+        .no-icon { color: var(--text-3); }
+
+        /* ── Pagination ── */
+        .pagination-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 20px;
+            border-top: 1px solid var(--border);
+            font-size: 13px;
+            color: var(--text-3);
+        }
+
+        .page-btns { display: flex; gap: 6px; }
+
+        .page-btn {
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-2);
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+            font-family: 'Inter', sans-serif;
+        }
+        .page-btn:hover { background: var(--bg-card-hover); color: var(--text-1); }
+        .page-btn.active {
+            background: var(--indigo);
+            color: white;
+            border-color: var(--indigo);
+        }
+        .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        /* ── Hot leads ── */
+        .hot-card {
+            background: linear-gradient(135deg, rgba(251,113,133,0.04), rgba(139,92,246,0.04));
+            border: 1px solid rgba(251,113,133,0.12);
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 32px;
+        }
+
+        .hot-header {
+            padding: 18px 22px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid rgba(251,113,133,0.08);
+        }
+
+        .hot-header h2 {
+            font-size: 16px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--rose), var(--amber));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn-action {
+            padding: 5px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+        .btn-inprogress {
+            background: var(--glow-amber);
+            color: var(--amber);
+        }
+        .btn-inprogress:hover { background: rgba(245,158,11,0.25); }
+        .btn-closed {
+            background: var(--glow-emerald);
+            color: var(--emerald);
+        }
+        .btn-closed:hover { background: rgba(16,185,129,0.25); }
+
+        /* ── View Reply button ── */
+        .btn-view-reply {
+            padding: 5px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+            background: var(--glow-indigo);
+            color: var(--indigo);
+        }
+        .btn-view-reply:hover { background: rgba(99,102,241,0.25); }
+
+        /* ── Reply Modal ── */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(6px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+
+        .modal-box {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-hover);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 560px;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-header h3 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-1);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-3);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .modal-close:hover { color: var(--text-1); background: var(--bg-card-hover); }
+
+        .modal-body {
+            padding: 24px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .modal-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .modal-meta-row {
+            display: flex;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .modal-meta-label {
+            color: var(--text-3);
+            min-width: 80px;
+            font-weight: 500;
+        }
+
+        .modal-meta-value {
+            color: var(--text-1);
+        }
+
+        .modal-reply-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--text-2);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        /* ── Empty state ── */
+        .empty-state {
+            padding: 48px 20px;
+            text-align: center;
+            color: var(--text-3);
+            font-size: 14px;
+        }
+        .empty-state .empty-icon { font-size: 36px; margin-bottom: 12px; }
+
+        /* ── Loading skeleton ── */
+        .skeleton {
+            background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-hover) 50%, var(--bg-card) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s ease-in-out infinite;
+            border-radius: 8px;
+        }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        /* ── Fade in ── */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in { animation: fadeUp 0.5s ease forwards; }
+        .fade-in-d1 { animation-delay: 0.05s; opacity: 0; }
+        .fade-in-d2 { animation-delay: 0.1s; opacity: 0; }
+        .fade-in-d3 { animation-delay: 0.15s; opacity: 0; }
+        .fade-in-d4 { animation-delay: 0.2s; opacity: 0; }
+
+        /* ── Responsive ── */
+        @media (max-width: 1200px) {
+            .stats-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+        @media (max-width: 768px) {
+            .dash-header { padding: 16px; flex-direction: column; gap: 12px; }
+            .main-content { padding: 16px; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .charts-grid { grid-template-columns: 1fr; }
+            .stat-card .stat-value { font-size: 22px; }
+            .filters-bar { flex-direction: column; }
+            .search-box { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-wrap">
+
+    <!-- ══ Header ══ -->
+    <header class="dash-header">
+        <div class="brand">
+            <div class="brand-icon">🤖</div>
+            <div>
+                <h1>Outreach Agent</h1>
+                <span class="campaign-badge" id="goalBadge">{{ campaign_goal }}</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="live-badge">
+                <span class="live-dot"></span>
+                <span>Live</span>
+                <span style="margin-left:4px;color:var(--text-3)" id="lastUpdated">—</span>
+            </div>
+            <button class="btn-refresh" onclick="fetchAll()">↻ Refresh</button>
+        </div>
+    </header>
+
+    <main class="main-content">
+
+        <!-- ══ Stats Cards ══ -->
+        <div class="stats-grid fade-in">
+            <div class="stat-card accent-indigo">
+                <div class="stat-icon">📊</div>
+                <div class="stat-label">Total Leads</div>
+                <div class="stat-value" id="statTotal">—</div>
+            </div>
+            <div class="stat-card accent-violet">
+                <div class="stat-icon">📧</div>
+                <div class="stat-label">Emails Found</div>
+                <div class="stat-value" id="statEmails">—</div>
+            </div>
+            <div class="stat-card accent-emerald">
+                <div class="stat-icon">📤</div>
+                <div class="stat-label">Sent Today</div>
+                <div class="stat-value" id="statSentToday">—</div>
+            </div>
+            <div class="stat-card accent-cyan">
+                <div class="stat-icon">💬</div>
+                <div class="stat-label">Replies</div>
+                <div class="stat-value" id="statReplies">—</div>
+            </div>
+            <div class="stat-card accent-amber">
+                <div class="stat-icon">📈</div>
+                <div class="stat-label">Reply Rate</div>
+                <div class="stat-value" id="statRate">—</div>
+            </div>
+            <div class="stat-card accent-rose">
+                <div class="stat-icon">⏳</div>
+                <div class="stat-label">Remaining</div>
+                <div class="stat-value" id="statRemaining">—</div>
+            </div>
+        </div>
+
+        <!-- ══ Charts ══ -->
+        <div class="section-title fade-in fade-in-d1">📉 Analytics</div>
+        <div class="charts-grid fade-in fade-in-d1">
+            <div class="chart-card">
+                <h3>Emails Sent Per Day (Last 7 Days)</h3>
+                <div class="chart-wrap"><canvas id="chartDaily"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h3>Lead Status Breakdown</h3>
+                <div class="chart-wrap"><canvas id="chartStatus"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h3>Leads by Location (Top 10)</h3>
+                <div class="chart-wrap"><canvas id="chartLocation"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h3>Leads by Niche (Top 10)</h3>
+                <div class="chart-wrap"><canvas id="chartNiche"></canvas></div>
+            </div>
+        </div>
+
+        <!-- ══ Leads Table ══ -->
+        <div class="section-title fade-in fade-in-d2">📋 All Leads</div>
+
+        <div class="filters-bar fade-in fade-in-d2">
+            <input type="text" class="search-box" id="searchInput"
+                   placeholder="🔍  Search by name, email, location, niche..."
+                   oninput="debounceSearch()">
+            <select class="filter-select" id="filterStatus" onchange="applyFilters()">
+                <option value="">All Statuses</option>
+            </select>
+            <select class="filter-select" id="filterNiche" onchange="applyFilters()">
+                <option value="">All Niches</option>
+            </select>
+            <select class="filter-select" id="filterLocation" onchange="applyFilters()">
+                <option value="">All Locations</option>
+            </select>
+        </div>
+
+        <div class="table-card fade-in fade-in-d2">
+            <table class="leads-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Business Name</th>
+                        <th>Niche</th>
+                        <th>Location</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                        <th>Sent</th>
+                        <th>Reply</th>
+                        <th>Sent Date</th>
+                    </tr>
+                </thead>
+                <tbody id="leadsBody">
+                    <tr><td colspan="9" class="empty-state">
+                        <div class="empty-icon">📭</div>Loading leads...
+                    </td></tr>
+                </tbody>
+            </table>
+            <div class="pagination-bar">
+                <span id="pageInfo">—</span>
+                <div class="page-btns" id="pageButtons"></div>
+            </div>
+        </div>
+
+        <!-- ══ Hot Leads ══ -->
+        <div class="section-title fade-in fade-in-d3">🔥 Hot Leads (Replied)</div>
+        <div class="hot-card fade-in fade-in-d3">
+            <div class="hot-header">
+                <span style="font-size:22px">🔥</span>
+                <h2>Prospects Who Replied</h2>
+            </div>
+            <table class="leads-table">
+                <thead>
+                    <tr>
+                        <th>Business Name</th>
+                        <th>Niche</th>
+                        <th>Location</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Status</th>
+                        <th>Sent Date</th>
+                        <th>Reply</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="hotBody">
+                    <tr><td colspan="9" class="empty-state">
+                        <div class="empty-icon">⏳</div>Loading...
+                    </td></tr>
+                </tbody>
+            </table>
+        </div>
+
+    </main>
+</div>
+
+<!-- ══ Reply Modal ══ -->
+<div class="modal-overlay" id="replyModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 id="modalTitle">Reply from Lead</h3>
+            <button class="modal-close" onclick="closeReplyModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-meta">
+                <div class="modal-meta-row">
+                    <span class="modal-meta-label">Business</span>
+                    <span class="modal-meta-value" id="modalBusiness">—</span>
+                </div>
+                <div class="modal-meta-row">
+                    <span class="modal-meta-label">Email</span>
+                    <span class="modal-meta-value" id="modalEmail">—</span>
+                </div>
+            </div>
+            <div class="modal-reply-content" id="modalReplyContent">No reply content available.</div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-action btn-inprogress" id="modalBtnProgress" onclick="">In Progress</button>
+            <button class="btn-action btn-closed" id="modalBtnClosed" onclick="">Closed ✓</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+//  State
+// ══════════════════════════════════════════════════════════════════
+let currentPage = 1;
+let searchTimer = null;
+let charts = {};
+let filtersPopulated = false;
+
+const CHART_COLORS = [
+    '#818cf8','#a78bfa','#60a5fa','#22d3ee','#34d399',
+    '#fbbf24','#fb923c','#fb7185','#e879f9','#38bdf8'
+];
+
+const STATUS_COLORS = {
+    'New':         'rgba(96,165,250,0.7)',
+    'Contacted':   'rgba(251,191,36,0.7)',
+    'Replied':     'rgba(52,211,153,0.7)',
+    'Send Failed': 'rgba(251,113,133,0.7)',
+    'Closed':      'rgba(167,139,250,0.7)',
+    'In Progress': 'rgba(34,211,238,0.7)',
+    'Pending':     'rgba(100,116,139,0.5)',
+};
+
+// ══════════════════════════════════════════════════════════════════
+//  Init
+// ══════════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+    fetchAll();
+    setInterval(fetchAll, 60000);
+});
+
+async function fetchAll() {
+    await Promise.all([fetchStats(), fetchCharts(), fetchLeads(), fetchHotLeads()]);
+    document.getElementById('lastUpdated').textContent =
+        new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  Stats
+// ══════════════════════════════════════════════════════════════════
+async function fetchStats() {
+    try {
+        const res = await fetch('/api/stats');
+        const d = await res.json();
+        animateCounter('statTotal', d.total_leads);
+        animateCounter('statEmails', d.emails_found);
+        animateCounter('statSentToday', d.emails_sent_today);
+        animateCounter('statReplies', d.replies_received);
+        document.getElementById('statRate').textContent = d.reply_rate + '%';
+        animateCounter('statRemaining', d.remaining_leads);
+    } catch (e) {
+        console.error('Stats error:', e);
+    }
+}
+
+function animateCounter(id, target) {
+    const el = document.getElementById(id);
+    const start = parseInt(el.textContent) || 0;
+    if (start === target) { el.textContent = target.toLocaleString(); return; }
+    const duration = 600;
+    const step = (target - start) / (duration / 16);
+    let current = start;
+    const timer = setInterval(() => {
+        current += step;
+        if ((step > 0 && current >= target) || (step < 0 && current <= target) || step === 0) {
+            current = target;
+            clearInterval(timer);
+        }
+        el.textContent = Math.round(current).toLocaleString();
+    }, 16);
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  Charts
+// ══════════════════════════════════════════════════════════════════
+async function fetchCharts() {
+    try {
+        const res = await fetch('/api/charts');
+        const d = await res.json();
+        renderDailyChart(d.daily_sends);
+        renderStatusChart(d.status_breakdown);
+        renderLocationChart(d.by_location);
+        renderNicheChart(d.by_niche);
+    } catch (e) {
+        console.error('Charts error:', e);
+    }
+}
+
+const chartDefaults = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+        legend: { display: false },
+        tooltip: {
+            backgroundColor: 'rgba(12,12,29,0.95)',
+            titleColor: '#f1f5f9',
+            bodyColor: '#94a3b8',
+            borderColor: 'rgba(255,255,255,0.1)',
+            borderWidth: 1,
+            cornerRadius: 8,
+            padding: 10,
+            titleFont: { family: 'Inter', weight: '600' },
+            bodyFont: { family: 'Inter' },
+        }
+    },
+    scales: {
+        x: {
+            ticks: { color: '#64748b', font: { family: 'Inter', size: 11 } },
+            grid: { color: 'rgba(255,255,255,0.03)' },
+            border: { color: 'transparent' }
+        },
+        y: {
+            ticks: { color: '#64748b', font: { family: 'Inter', size: 11 } },
+            grid: { color: 'rgba(255,255,255,0.04)' },
+            border: { color: 'transparent' },
+            beginAtZero: true,
+        }
+    }
+};
+
+function renderDailyChart(data) {
+    const ctx = document.getElementById('chartDaily').getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 240);
+    gradient.addColorStop(0, 'rgba(129,140,248,0.6)');
+    gradient.addColorStop(1, 'rgba(129,140,248,0.05)');
+
+    if (charts.daily) charts.daily.destroy();
+    charts.daily = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.labels.map(l => l.slice(5)),
+            datasets: [{
+                data: data.data,
+                backgroundColor: gradient,
+                borderColor: 'rgba(129,140,248,0.8)',
+                borderWidth: 1,
+                borderRadius: 6,
+                borderSkipped: false,
+            }]
+        },
+        options: { ...chartDefaults }
+    });
+}
+
+function renderStatusChart(data) {
+    const ctx = document.getElementById('chartStatus').getContext('2d');
+    const colors = data.labels.map(l => STATUS_COLORS[l] || 'rgba(100,116,139,0.5)');
+
+    if (charts.status) charts.status.destroy();
+    charts.status = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                data: data.data,
+                backgroundColor: colors,
+                borderColor: 'rgba(6,6,14,0.8)',
+                borderWidth: 3,
+                hoverOffset: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: {
+                        color: '#94a3b8',
+                        font: { family: 'Inter', size: 12 },
+                        padding: 14,
+                        usePointStyle: true,
+                        pointStyleWidth: 10,
+                    }
+                },
+                tooltip: chartDefaults.plugins.tooltip,
+            }
+        }
+    });
+}
+
+function renderLocationChart(data) {
+    const ctx = document.getElementById('chartLocation').getContext('2d');
+    if (charts.location) charts.location.destroy();
+    charts.location = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                data: data.data,
+                backgroundColor: CHART_COLORS.slice(0, data.labels.length),
+                borderRadius: 6,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            ...chartDefaults,
+            indexAxis: 'y',
+            scales: {
+                ...chartDefaults.scales,
+                x: { ...chartDefaults.scales.x, beginAtZero: true },
+                y: {
+                    ...chartDefaults.scales.y,
+                    grid: { display: false },
+                    ticks: { color: '#94a3b8', font: { family: 'Inter', size: 11 } }
+                }
+            }
+        }
+    });
+}
+
+function renderNicheChart(data) {
+    const ctx = document.getElementById('chartNiche').getContext('2d');
+    const reversed = [...CHART_COLORS].reverse();
+    if (charts.niche) charts.niche.destroy();
+    charts.niche = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                data: data.data,
+                backgroundColor: reversed.slice(0, data.labels.length),
+                borderRadius: 6,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            ...chartDefaults,
+            indexAxis: 'y',
+            scales: {
+                ...chartDefaults.scales,
+                x: { ...chartDefaults.scales.x, beginAtZero: true },
+                y: {
+                    ...chartDefaults.scales.y,
+                    grid: { display: false },
+                    ticks: { color: '#94a3b8', font: { family: 'Inter', size: 11 } }
+                }
+            }
+        }
+    });
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  Leads Table
+// ══════════════════════════════════════════════════════════════════
+async function fetchLeads() {
+    try {
+        const search = document.getElementById('searchInput').value;
+        const status = document.getElementById('filterStatus').value;
+        const niche = document.getElementById('filterNiche').value;
+        const location = document.getElementById('filterLocation').value;
+
+        const params = new URLSearchParams({
+            page: currentPage, per_page: 50,
+            search, status, niche, location
+        });
+
+        const res = await fetch('/api/leads?' + params);
+        const d = await res.json();
+
+        // Populate filter dropdowns once
+        if (!filtersPopulated && d.filters) {
+            populateFilter('filterStatus', d.filters.statuses);
+            populateFilter('filterNiche', d.filters.niches);
+            populateFilter('filterLocation', d.filters.locations);
+            filtersPopulated = true;
+        }
+
+        renderLeads(d);
+    } catch (e) {
+        console.error('Leads error:', e);
+    }
+}
+
+function populateFilter(id, values) {
+    const sel = document.getElementById(id);
+    const current = sel.value;
+    const firstOpt = sel.options[0].textContent;
+    sel.innerHTML = `<option value="">${firstOpt}</option>`;
+    values.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v; opt.textContent = v;
+        sel.appendChild(opt);
+    });
+    sel.value = current;
+}
+
+function renderLeads(d) {
+    const tbody = document.getElementById('leadsBody');
+
+    if (!d.leads || d.leads.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">
+            <div class="empty-icon">📭</div>No leads found</td></tr>`;
+        document.getElementById('pageInfo').textContent = '0 leads';
+        document.getElementById('pageButtons').innerHTML = '';
+        return;
+    }
+
+    tbody.innerHTML = d.leads.map((l, i) => {
+        const rowClass = l.reply_received === 'Yes' ? 'row-replied'
+            : l.status === 'Contacted' ? 'row-contacted'
+            : l.status === 'Send Failed' ? 'row-failed' : '';
+
+        const badgeClass = l.status === 'New' ? 'badge-new'
+            : l.status === 'Contacted' ? 'badge-contacted'
+            : l.status === 'Replied' ? 'badge-replied'
+            : l.status === 'Send Failed' ? 'badge-failed'
+            : l.status === 'Closed' ? 'badge-closed'
+            : l.status === 'In Progress' ? 'badge-inprogress'
+            : 'badge-pending';
+
+        const num = (d.page - 1) * d.per_page + i + 1;
+
+        return `<tr class="${rowClass}">
+            <td style="color:var(--text-3)">${num}</td>
+            <td>${esc(l.business_name)}</td>
+            <td>${esc(l.niche)}</td>
+            <td>${esc(l.location)}</td>
+            <td>${esc(l.email)}</td>
+            <td><span class="badge-status ${badgeClass}">${esc(l.status)}</span></td>
+            <td class="${l.email_sent === 'Yes' ? 'yes-icon' : 'no-icon'}">${l.email_sent === 'Yes' ? '✓' : '—'}</td>
+            <td class="${l.reply_received === 'Yes' ? 'yes-icon' : 'no-icon'}">${l.reply_received === 'Yes' ? '✓' : '—'}</td>
+            <td>${esc(l.sent_date || '—')}</td>
+        </tr>`;
+    }).join('');
+
+    // Page info
+    const start = (d.page - 1) * d.per_page + 1;
+    const end = Math.min(d.page * d.per_page, d.total);
+    document.getElementById('pageInfo').textContent =
+        `Showing ${start}–${end} of ${d.total} leads`;
+
+    // Pagination buttons
+    renderPagination(d.page, d.total_pages);
+}
+
+function renderPagination(page, totalPages) {
+    const wrap = document.getElementById('pageButtons');
+    if (totalPages <= 1) { wrap.innerHTML = ''; return; }
+
+    let html = `<button class="page-btn" onclick="changePage(${page-1})" ${page<=1?'disabled':''}>‹</button>`;
+
+    const range = [];
+    for (let i = Math.max(1, page - 2); i <= Math.min(totalPages, page + 2); i++) {
+        range.push(i);
+    }
+    if (range[0] > 1) { html += `<button class="page-btn" onclick="changePage(1)">1</button>`; if (range[0] > 2) html += `<span style="color:var(--text-3);padding:0 4px">…</span>`; }
+
+    range.forEach(p => {
+        html += `<button class="page-btn ${p===page?'active':''}" onclick="changePage(${p})">${p}</button>`;
+    });
+
+    if (range[range.length-1] < totalPages) { if (range[range.length-1] < totalPages-1) html += `<span style="color:var(--text-3);padding:0 4px">…</span>`; html += `<button class="page-btn" onclick="changePage(${totalPages})">${totalPages}</button>`; }
+
+    html += `<button class="page-btn" onclick="changePage(${page+1})" ${page>=totalPages?'disabled':''}>›</button>`;
+    wrap.innerHTML = html;
+}
+
+function changePage(p) { currentPage = p; fetchLeads(); }
+
+function debounceSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { currentPage = 1; fetchLeads(); }, 300);
+}
+
+function applyFilters() { currentPage = 1; fetchLeads(); }
+
+// ══════════════════════════════════════════════════════════════════
+//  Hot Leads
+// ══════════════════════════════════════════════════════════════════
+async function fetchHotLeads() {
+    try {
+        const res = await fetch('/api/hot-leads');
+        const d = await res.json();
+        renderHotLeads(d.leads);
+    } catch (e) {
+        console.error('Hot leads error:', e);
+    }
+}
+
+function renderHotLeads(leads) {
+    const tbody = document.getElementById('hotBody');
+
+    if (!leads || leads.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">
+            <div class="empty-icon">📭</div>No replies yet — keep sending!</td></tr>`;
+        return;
+    }
+
+    window._hotLeadsData = leads;
+
+    tbody.innerHTML = leads.map((l, idx) => {
+        const badgeClass = l.status === 'Closed' ? 'badge-closed'
+            : l.status === 'In Progress' ? 'badge-inprogress' : 'badge-replied';
+
+        const hasReply = l.reply_content && l.reply_content.trim();
+
+        return `<tr>
+            <td>${esc(l.business_name)}</td>
+            <td>${esc(l.niche)}</td>
+            <td>${esc(l.location)}</td>
+            <td>${esc(l.email)}</td>
+            <td>${esc(l.phone || '—')}</td>
+            <td><span class="badge-status ${badgeClass}">${esc(l.status)}</span></td>
+            <td>${esc(l.sent_date || '—')}</td>
+            <td>${hasReply ? `<button class="btn-action btn-view-reply" onclick="openReplyModal(${idx})">View Reply</button>` : '<span style="color:var(--text-3)">—</span>'}</td>
+            <td style="white-space:nowrap">
+                <button class="btn-action btn-inprogress" onclick="markLead(${l.row_num},'In Progress')">In Progress</button>
+                <button class="btn-action btn-closed" style="margin-left:4px" onclick="markLead(${l.row_num},'Closed')">Closed ✓</button>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+function openReplyModal(idx) {
+    const l = window._hotLeadsData[idx];
+    if (!l) return;
+    document.getElementById('modalTitle').textContent = 'Reply from ' + (l.business_name || 'Lead');
+    document.getElementById('modalBusiness').textContent = l.business_name || '—';
+    document.getElementById('modalEmail').textContent = l.email || '—';
+    document.getElementById('modalReplyContent').textContent = l.reply_content || 'No reply content available.';
+    document.getElementById('modalBtnProgress').setAttribute('onclick', `markLead(${l.row_num},'In Progress');closeReplyModal()`);
+    document.getElementById('modalBtnClosed').setAttribute('onclick', `markLead(${l.row_num},'Closed');closeReplyModal()`);
+    document.getElementById('replyModal').classList.add('active');
+}
+
+function closeReplyModal() {
+    document.getElementById('replyModal').classList.remove('active');
+}
+
+document.getElementById('replyModal').addEventListener('click', function(e) {
+    if (e.target === this) closeReplyModal();
+});
+
+async function markLead(rowNum, status) {
+    try {
+        const res = await fetch(`/api/leads/${rowNum}/status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status }),
+        });
+        const d = await res.json();
+        if (d.success) {
+            fetchHotLeads();
+            fetchLeads();
+            fetchStats();
+        }
+    } catch (e) {
+        console.error('Mark error:', e);
+    }
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  Utility
+// ══════════════════════════════════════════════════════════════════
+function esc(s) {
+    if (!s) return '';
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+openai
+gspread
+google-auth
+google-auth-oauthlib
+requests
+beautifulsoup4
+pandas
+python-dotenv
+schedule
+fastapi
+uvicorn
+rich
+colorama
+jinja2
+# imaplib, email — Python built-ins used by reply_checker (no install needed)
